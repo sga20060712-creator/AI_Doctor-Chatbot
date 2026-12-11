@@ -1,0 +1,86 @@
+{
+  "heart_clinical": {
+    "model_file": "heart_clinical_csv_model.joblib",
+    "csv_file": "heart_clinical.csv",
+    "test_accuracy": 86.89,
+    "classes": {
+      "0": "disease_present",
+      "1": "no_disease"
+    },
+    "features": [
+      "age",
+      "sex",
+      "cp",
+      "trestbps",
+      "chol",
+      "fbs",
+      "restecg",
+      "thalach",
+      "exang",
+      "oldpeak",
+      "slope",
+      "ca",
+      "thal"
+    ]
+  },
+  "liver_blood": {
+    "model_file": "liver_blood_csv_model.joblib",
+    "csv_file": "liver_blood.csv",
+    "test_accuracy": 64.96,
+    "classes": {
+      "0": "1",
+      "1": "2"
+    },
+    "features": [
+      "Age",
+      "Gender",
+      "TB",
+      "DB",
+      "Alkphos",
+      "Sgpt",
+      "Sgot",
+      "TP",
+      "ALB",
+      "A/G Ratio"
+    ]
+  },
+  "kidney_clinical": {
+    "model_file": "kidney_clinical_csv_model.joblib",
+    "csv_file": "kidney_clinical.csv",
+    "test_accuracy": 100.0,
+    "classes": {
+      "0": "ckd",
+      "1": "notckd"
+    },
+    "features": [
+      "bp (Diastolic)",
+      "bp limit",
+      "sg",
+      "al",
+      "rbc",
+      "su",
+      "pc",
+      "pcc",
+      "ba",
+      "bgr",
+      "bu",
+      "sod",
+      "sc",
+      "pot",
+      "hemo",
+      "pcv",
+      "rbcc",
+      "wbcc",
+      "htn",
+      "dm",
+      "cad",
+      "appet",
+      "pe",
+      "ane",
+      "grf",
+      "stage",
+      "affected",
+      "age"
+    ]
+  }
+}

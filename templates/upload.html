@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Upload &middot; Care companion</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="content-shell">
+    <header class="content-header">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span><strong>Care companion</strong><small>AI health information</small></span>
+        </a>
+        <a class="nav-link" href="/">Back to consultation</a>
+    </header>
+
+    <section class="upload-heading">
+        <span class="eyebrow">AI SCREENING MODELS</span>
+        <h1>Upload</h1>
+        <p>Choose between MRI / X-Ray image screening or clinical text &amp; lab value analysis.</p>
+    </section>
+
+    <section class="upload-card surface">
+        <div class="mode-tabs" role="tablist" aria-label="Upload mode">
+            <button type="button" id="pageTabImage" class="mode-tab is-active" role="tab" aria-selected="true" aria-controls="pagePanelImage">
+                <strong>Image of MRI / X-Ray Upload</strong>
+                <span>Run the unified medical imaging model</span>
+            </button>
+            <button type="button" id="pageTabText" class="mode-tab" role="tab" aria-selected="false" aria-controls="pagePanelText">
+                <strong>Text</strong>
+                <span>Analyze clinical report or lab values</span>
+            </button>
+        </div>
+
+        <form id="pageImageForm" class="upload-form" novalidate>
+            <div id="pagePanelImage" role="tabpanel" aria-labelledby="pageTabImage">
+                <label for="report">Select an MRI or X-Ray image (PNG, JPG, JPEG, WEBP, BMP, TIFF)</label>
+                <input id="report" type="file" name="report" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff,image/gif,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.gif">
+                <button id="analyzeImageBtn" class="upload-button" type="submit">Analyze Image</button>
+            </div>
+        </form>
+
+        <form id="pageTextForm" class="upload-form" hidden novalidate>
+            <div id="pagePanelText" role="tabpanel" aria-labelledby="pageTabText">
+                <div class="field-group">
+                    <label for="pagePanelSelect">Clinical panel</label>
+                    <select id="pagePanelSelect" name="panel">
+                        <option value="auto">Auto-detect from clinical text</option>
+                        <option value="heart_clinical">Heart Clinical Panel</option>
+                        <option value="liver_blood">Liver Blood Panel</option>
+                        <option value="kidney_clinical">Kidney Clinical Panel</option>
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label for="pageClinicalText">Enter or paste medical / clinical text or report details</label>
+                    <textarea id="pageClinicalText" name="clinical_text" rows="5" placeholder="Example: age: 63, sex: 1, cp: 4, trestbps: 145, chol: 233, fbs: 1, restecg: 2, thalach: 150, exang: 0, oldpeak: 2.3"></textarea>
+                </div>
+                <button id="analyzeTextBtn" class="upload-button" type="submit">Analyze Clinical Text</button>
+            </div>
+        </form>
+
+        <div id="uploadResult" class="result-panel" role="status" aria-live="polite"></div>
+        <p class="research-note">AI screening support only — outputs are not a clinical diagnosis and must not replace evaluation by a qualified healthcare professional.</p>
+    </section>
+</main>
+
+<script>
+const pageTabImage = document.getElementById("pageTabImage");
+const pageTabText = document.getElementById("pageTabText");
+const pageImageForm = document.getElementById("pageImageForm");
+const pageTextForm = document.getElementById("pageTextForm");
+const fileInput = document.getElementById("report");
+const analyzeImageBtn = document.getElementById("analyzeImageBtn");
+const pagePanelSelect = document.getElementById("pagePanelSelect");
+const pageClinicalText = document.getElementById("pageClinicalText");
+const analyzeTextBtn = document.getElementById("analyzeTextBtn");
+const resultPanel = document.getElementById("uploadResult");
+
+function switchPageTab(mode) {
+    const isImage = mode === "image";
+    pageTabImage.classList.toggle("is-active", isImage);
+    pageTabImage.setAttribute("aria-selected", String(isImage));
+    pageTabText.classList.toggle("is-active", !isImage);
+    pageTabText.setAttribute("aria-selected", String(!isImage));
+    pageImageForm.hidden = !isImage;
+    pageTextForm.hidden = isImage;
+    resultPanel.style.display = "none";
+    resultPanel.classList.remove("is-error");
+}
+
+function renderStructuredResult(prediction) {
+    resultPanel.classList.remove("is-error");
+    resultPanel.style.display = "block";
+    resultPanel.replaceChildren();
+
+    const card = document.createElement("div");
+    card.className = "screening-card-minimal";
+
+    const organRow = document.createElement("div");
+    organRow.className = "screening-field-row";
+
+    const organLabel = document.createElement("span");
+    organLabel.className = "screening-field-label";
+    organLabel.textContent = "Body Part / Organ";
+
+    const organValue = document.createElement("strong");
+    organValue.className = "screening-organ-value";
+    organValue.textContent = prediction.organ || "Unidentified / General";
+
+    organRow.appendChild(organLabel);
+    organRow.appendChild(organValue);
+    card.appendChild(organRow);
+
+    const statusRow = document.createElement("div");
+    statusRow.className = "screening-field-row";
+
+    const resultLabel = document.createElement("span");
+    resultLabel.className = "screening-field-label";
+    resultLabel.textContent = "Result";
+
+    const statusPill = document.createElement("span");
+    const statusKind = prediction.status || (prediction.is_unclear ? "unclear" : (prediction.is_normal ? "normal" : "condition"));
+    statusPill.className = `status-pill status-pill-${statusKind}`;
+
+    const statusDot = document.createElement("i");
+    statusDot.className = "status-pill-dot";
+    statusDot.setAttribute("aria-hidden", "true");
+
+    const statusText = document.createElement("span");
+    statusText.textContent = prediction.condition || "Unclear / Needs Review";
+
+    statusPill.appendChild(statusDot);
+    statusPill.appendChild(statusText);
+    statusRow.appendChild(resultLabel);
+    statusRow.appendChild(statusPill);
+    card.appendChild(statusRow);
+
+    resultPanel.appendChild(card);
+}
+
+function renderError(message) {
+    resultPanel.classList.add("is-error");
+    resultPanel.style.display = "block";
+    resultPanel.textContent = message;
+}
+
+pageTabImage.addEventListener("click", () => switchPageTab("image"));
+pageTabText.addEventListener("click", () => switchPageTab("text"));
+
+pageImageForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!fileInput.files.length) {
+        renderError("Please choose an MRI or X-Ray image file first.");
+        return;
+    }
+
+    analyzeImageBtn.disabled = true;
+    analyzeImageBtn.textContent = "Analyzing image...";
+    resultPanel.classList.remove("is-error");
+    resultPanel.style.display = "block";
+    resultPanel.textContent = "Running image screening model...";
+
+    try {
+        const formData = new FormData();
+        formData.append("mode", "image");
+        formData.append("report", fileInput.files[0]);
+        const response = await fetch("/upload", { method: "POST", body: formData });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.prediction) throw new Error(result.error || "Image analysis could not be completed.");
+        renderStructuredResult(result.prediction);
+    } catch (error) {
+        renderError(error.message || "Unable to analyze this image. Please try again.");
+    } finally {
+        analyzeImageBtn.disabled = false;
+        analyzeImageBtn.textContent = "Analyze Image";
+    }
+});
+
+pageTextForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const text = pageClinicalText.value.trim();
+    if (!text) {
+        renderError("Please enter or paste clinical text or lab values before analyzing.");
+        return;
+    }
+
+    analyzeTextBtn.disabled = true;
+    analyzeTextBtn.textContent = "Analyzing text...";
+    resultPanel.classList.remove("is-error");
+    resultPanel.style.display = "block";
+    resultPanel.textContent = "Running clinical text screening model...";
+
+    try {
+        const response = await fetch("/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                mode: "text",
+                panel: pagePanelSelect.value,
+                clinical_text: text,
+            }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.prediction) throw new Error(result.error || "Text analysis could not be completed.");
+        renderStructuredResult(result.prediction);
+    } catch (error) {
+        renderError(error.message || "Unable to analyze clinical text. Please try again.");
+    } finally {
+        analyzeTextBtn.disabled = false;
+        analyzeTextBtn.textContent = "Analyze Clinical Text";
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="A thoughtful AI health information companion.">
+    <title>AI Health Companion</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="page-shell">
+    <header class="topbar">
+        <a class="brand" href="/" aria-label="AI Health Companion home">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span><strong>Care companion</strong><small>AI health information</small></span>
+        </a>
+        <div class="topbar-right">
+            <span class="welcome">Hello, {{ username }}</span>
+            <nav aria-label="Account navigation">
+                <a class="nav-link" href="/history">History</a>
+                <a class="nav-link nav-link-muted" href="/logout">Sign out</a>
+            </nav>
+        </div>
+    </header>
+
+    <section class="workspace-grid">
+        <section class="chat-panel surface" aria-labelledby="page-title">
+            <div class="panel-heading">
+                <div>
+                    <span class="eyebrow">YOUR PRIVATE HEALTH SPACE</span>
+                    <h1 id="page-title">What's on your mind?</h1>
+                    <p class="subheading">Share what you're experiencing, or upload an MRI / X-Ray image or clinical text for AI screening support.</p>
+                </div>
+                {% if cohere_configured %}
+                <span class="provider-badge"><span class="status-dot"></span> Cohere &middot; {{ cohere_model }}</span>
+                {% else %}
+                <span class="provider-badge provider-warning">Cohere setup needed</span>
+                {% endif %}
+            </div>
+
+            {% if not cohere_configured %}
+            <p class="setup-notice" role="status">Add COHERE_API_KEY to the project's .env file, then restart the app to enable AI replies.</p>
+            {% endif %}
+
+            <div class="consultation-controls">
+                <label for="specialty">Choose a consultation focus</label>
+                <select id="specialty">
+                    <option value="whole_body">Help me choose</option>
+                    <option value="cardiology">Heart and circulation</option>
+                    <option value="dermatology">Skin, hair, and nails</option>
+                    <option value="endocrinology">Hormones and metabolism</option>
+                    <option value="gastroenterology">Stomach and digestion</option>
+                    <option value="neurology">Brain and nerves</option>
+                    <option value="orthopedics">Bones, joints, and muscles</option>
+                    <option value="respiratory">Lungs and breathing</option>
+                    <option value="urology">Urinary and men's health</option>
+                    <option value="womens_health">Women's health</option>
+                    <option value="mental_health">Mental health</option>
+                    <option value="pediatrics">Children's health</option>
+                </select>
+            </div>
+
+            <div id="chatBox" class="chat-box" aria-live="polite" aria-label="Conversation">
+                <div class="conversation-empty">
+                    <div class="companion-orb" aria-hidden="true"><span>+</span><i></i></div>
+                    <span class="empty-eyebrow">HERE WITH YOU</span>
+                    <strong>What would you like to talk through?</strong>
+                    <p>Pick a starting point, type a message, or use Upload to screen an image or clinical text.</p>
+                    <div class="prompt-chips" role="group" aria-label="Conversation starters">
+                        <button class="prompt-chip" type="button" data-message="I have a health concern">Talk about a symptom</button>
+                        <button class="prompt-chip" type="button" data-message="Can you explain a health topic simply?">Explain a health topic</button>
+                        <button class="prompt-chip" type="button" data-message="Just checking in. How are you?">Just checking in</button>
+                    </div>
+                </div>
+            </div>
+
+            <form id="messageForm" class="input-area">
+                <label class="sr-only" for="message">Type a message</label>
+                <input type="text" id="message" placeholder="Ask anything or describe what you're experiencing..." autocomplete="off" required>
+                <button id="openUploadInlineBtn" class="upload-inline-btn" type="button" aria-haspopup="dialog" aria-controls="uploadModal">
+                    <span aria-hidden="true">+</span>
+                    <span>Upload</span>
+                </button>
+                <button id="sendButton" type="submit"><span>Send message</span><span aria-hidden="true">&rarr;</span></button>
+            </form>
+            <p class="safety-note"><span aria-hidden="true">i</span> For severe or rapidly worsening symptoms, contact local emergency services.</p>
+        </section>
+
+        <aside class="side-column" aria-label="Helpful information">
+            <section class="welcome-card">
+                <span class="eyebrow">A GOOD PLACE TO START</span>
+                <h2>Tell us the details that matter to you.</h2>
+                <p>When it began, where you feel it, how severe it is, and what makes it better or worse can help guide the conversation.</p>
+            </section>
+            <section class="info-card surface">
+                <span class="info-icon" aria-hidden="true">!</span>
+                <div>
+                    <h2>When it's urgent</h2>
+                    <p>For chest pain, serious trouble breathing, stroke symptoms, fainting, or severe bleeding, contact emergency services now.</p>
+                </div>
+            </section>
+            <button type="button" id="openUploadCardBtn" class="xray-card upload-trigger-card" aria-haspopup="dialog" aria-controls="uploadModal">
+                <span class="xray-icon" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none">
+                        <path d="M20 9h-5a5 5 0 0 0-5 5v5M44 9h5a5 5 0 0 1 5 5v5M10 45v5a5 5 0 0 0 5 5h5M44 55h5a5 5 0 0 0 5-5v-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                        <path d="M32 20v22M23 29l9-9 9 9M19 46h26" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span class="xray-copy">
+                    <span class="eyebrow">AI SCREENING MODELS</span>
+                    <strong>Upload</strong>
+                    <span>Image of MRI / X-Ray or clinical text</span>
+                </span>
+                <span class="xray-arrow" aria-hidden="true">&rarr;</span>
+            </button>
+            <section class="info-card surface">
+                <span class="info-icon info-icon-soft" aria-hidden="true">&rarr;</span>
+                <div>
+                    <h2>Information, not diagnosis</h2>
+                    <p>AI responses and screening outputs can be wrong and cannot replace a clinician's evaluation. Your conversations are saved in your history.</p>
+                </div>
+            </section>
+        </aside>
+    </section>
+    <footer class="page-footer">Designed to help you prepare for a conversation with a healthcare professional.</footer>
+</main>
+
+<!-- Upload Modal Workflow -->
+<div id="uploadModal" class="upload-modal" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle" hidden>
+    <div class="upload-modal-backdrop" data-close-upload="true"></div>
+    <div class="upload-modal-dialog surface">
+        <div class="upload-modal-header">
+            <div>
+                <span class="eyebrow">PRE-TRAINED SCREENING MODELS</span>
+                <h2 id="uploadModalTitle">Upload for AI Screening</h2>
+            </div>
+            <button type="button" id="closeUploadModalBtn" class="modal-close-btn" aria-label="Close upload dialog">&times;</button>
+        </div>
+
+        <div class="mode-tabs" role="tablist" aria-label="Upload mode">
+            <button type="button" id="tabImageMode" class="mode-tab is-active" role="tab" aria-selected="true" aria-controls="panelImageMode">
+                <strong>Image of MRI / X-Ray Upload</strong>
+                <span>Run the unified medical imaging model</span>
+            </button>
+            <button type="button" id="tabTextMode" class="mode-tab" role="tab" aria-selected="false" aria-controls="panelTextMode">
+                <strong>Text</strong>
+                <span>Analyze clinical report or lab values</span>
+            </button>
+        </div>
+
+        <div id="uploadModalError" class="result-panel is-error" role="alert"></div>
+
+        <!-- Option A: Image of MRI / X-Ray Upload -->
+        <form id="imageUploadForm" class="upload-pane" novalidate>
+            <div id="panelImageMode" role="tabpanel" aria-labelledby="tabImageMode">
+                <label class="dropzone" for="modalImageFile">
+                    <input id="modalImageFile" type="file" name="report" accept="image/png,image/jpeg,image/webp,image/bmp,image/tiff,image/gif,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.gif">
+                    <span class="dropzone-title">Choose an MRI or X-Ray image</span>
+                    <span class="dropzone-subtitle">Supports PNG, JPG/JPEG, WEBP, BMP, or TIFF at any resolution or background color.</span>
+                </label>
+
+                <div id="modalImagePreviewWrap" class="image-preview-wrap" hidden>
+                    <img id="modalImagePreview" alt="Selected medical image preview">
+                    <div class="image-preview-meta">
+                        <strong id="modalImageName"></strong>
+                        <span id="modalImageDims"></span>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-btn" data-close-upload="true">Cancel</button>
+                    <button id="modalImageSubmitBtn" class="upload-button" type="submit">Analyze Image</button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Option B: Clinical Text / Tabular Model -->
+        <form id="textUploadForm" class="upload-pane" hidden novalidate>
+            <div id="panelTextMode" role="tabpanel" aria-labelledby="tabTextMode">
+                <div class="field-group">
+                    <label for="modalPanelSelect">Clinical panel</label>
+                    <select id="modalPanelSelect" name="panel">
+                        <option value="auto">Auto-detect from clinical text</option>
+                        <option value="heart_clinical">Heart Clinical Panel</option>
+                        <option value="liver_blood">Liver Blood Panel</option>
+                        <option value="kidney_clinical">Kidney Clinical Panel</option>
+                    </select>
+                </div>
+
+                <div class="field-group">
+                    <label for="modalClinicalText">Enter or paste medical / clinical text or report details</label>
+                    <textarea id="modalClinicalText" name="clinical_text" rows="5" placeholder="Example: age: 63, sex: 1, cp: 4, trestbps: 145, chol: 233, fbs: 1, restecg: 2, thalach: 150, exang: 0, oldpeak: 2.3"></textarea>
+                </div>
+
+                <div class="sample-row" aria-label="Sample clinical inputs">
+                    <span>Try an example:</span>
+                    <button type="button" class="sample-chip" data-panel="heart_clinical" data-sample="age: 63, sex: 1, cp: 4, trestbps: 145, chol: 233, fbs: 1, restecg: 2, thalach: 150, exang: 0, oldpeak: 2.3, slope: 3, ca: 0, thal: 6">Heart sample</button>
+                    <button type="button" class="sample-chip" data-panel="liver_blood" data-sample="Age: 62, Gender: Male, TB: 7.3, DB: 4.1, Alkphos: 490, Sgpt: 60, Sgot: 68, TP: 7.0, ALB: 3.3, A/G Ratio: 0.89">Liver sample</button>
+                    <button type="button" class="sample-chip" data-panel="kidney_clinical" data-sample="age: 45, bp (Diastolic): 0, bp limit: 0, sg: 1.015, al: 2, su: 0, bgr: 180, bu: 65, sod: 135, sc: 4.2, pot: 4.8, hemo: 9.5, pcv: 30, wbcc: 13000, htn: 1, dm: 1, stage: s3">Kidney sample</button>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" class="secondary-btn" data-close-upload="true">Cancel</button>
+                    <button id="modalTextSubmitBtn" class="upload-button" type="submit">Analyze Text</button>
+                </div>
+            </div>
+        </form>
+
+        <p class="research-note modal-disclaimer">AI screening support only — outputs are not a clinical diagnosis and should be reviewed by a qualified healthcare professional.</p>
+    </div>
+</div>
+
+<script>
+const input = document.getElementById("message");
+const chatBox = document.getElementById("chatBox");
+const sendButton = document.getElementById("sendButton");
+const messageForm = document.getElementById("messageForm");
+
+const uploadModal = document.getElementById("uploadModal");
+const openUploadCardBtn = document.getElementById("openUploadCardBtn");
+const openUploadInlineBtn = document.getElementById("openUploadInlineBtn");
+const closeUploadModalBtn = document.getElementById("closeUploadModalBtn");
+const tabImageMode = document.getElementById("tabImageMode");
+const tabTextMode = document.getElementById("tabTextMode");
+const imageUploadForm = document.getElementById("imageUploadForm");
+const textUploadForm = document.getElementById("textUploadForm");
+const uploadModalError = document.getElementById("uploadModalError");
+
+const modalImageFile = document.getElementById("modalImageFile");
+const modalImagePreviewWrap = document.getElementById("modalImagePreviewWrap");
+const modalImagePreview = document.getElementById("modalImagePreview");
+const modalImageName = document.getElementById("modalImageName");
+const modalImageDims = document.getElementById("modalImageDims");
+const modalImageSubmitBtn = document.getElementById("modalImageSubmitBtn");
+
+const modalPanelSelect = document.getElementById("modalPanelSelect");
+const modalClinicalText = document.getElementById("modalClinicalText");
+const modalTextSubmitBtn = document.getElementById("modalTextSubmitBtn");
+
+let activePreviewUrl = null;
+
+function clearEmptyState() {
+    const emptyState = chatBox.querySelector(".conversation-empty");
+    if (emptyState) emptyState.remove();
+}
+
+function addMessage(text, className) {
+    clearEmptyState();
+    const messageElement = document.createElement("div");
+    messageElement.className = `${className} msg`;
+    messageElement.textContent = text;
+    chatBox.appendChild(messageElement);
+    chatBox.scrollTop = chatBox.scrollHeight;
+    return messageElement;
+}
+
+function addUserUploadMessage({ label, detail, imageUrl }) {
+    clearEmptyState();
+    const msg = document.createElement("div");
+    msg.className = "user msg upload-user-msg";
+
+    const badge = document.createElement("span");
+    badge.className = "upload-msg-tag";
+    badge.textContent = label;
+    msg.appendChild(badge);
+
+    if (imageUrl) {
+        const img = document.createElement("img");
+        img.src = imageUrl;
+        img.alt = detail || "Uploaded medical scan";
+        img.className = "chat-upload-thumb";
+        msg.appendChild(img);
+    }
+
+    if (detail) {
+        const p = document.createElement("p");
+        p.className = "upload-msg-detail";
+        p.textContent = detail;
+        msg.appendChild(p);
+    }
+
+    chatBox.appendChild(msg);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function addScreeningResultMessage(prediction) {
+    clearEmptyState();
+    const card = document.createElement("div");
+    card.className = "bot msg screening-card screening-card-minimal";
+
+    const organRow = document.createElement("div");
+    organRow.className = "screening-field-row";
+
+    const organLabel = document.createElement("span");
+    organLabel.className = "screening-field-label";
+    organLabel.textContent = "Body Part / Organ";
+
+    const organValue = document.createElement("strong");
+    organValue.className = "screening-organ-value";
+    organValue.textContent = prediction.organ || "Unidentified / General";
+
+    organRow.appendChild(organLabel);
+    organRow.appendChild(organValue);
+    card.appendChild(organRow);
+
+    const statusRow = document.createElement("div");
+    statusRow.className = "screening-field-row";
+
+    const resultLabel = document.createElement("span");
+    resultLabel.className = "screening-field-label";
+    resultLabel.textContent = "Result";
+
+    const statusPill = document.createElement("span");
+    const statusKind = prediction.status || (prediction.is_unclear ? "unclear" : (prediction.is_normal ? "normal" : "condition"));
+    statusPill.className = `status-pill status-pill-${statusKind}`;
+
+    const statusDot = document.createElement("i");
+    statusDot.className = "status-pill-dot";
+    statusDot.setAttribute("aria-hidden", "true");
+
+    const statusText = document.createElement("span");
+    statusText.textContent = prediction.condition || "Unclear / Needs Review";
+
+    statusPill.appendChild(statusDot);
+    statusPill.appendChild(statusText);
+    statusRow.appendChild(resultLabel);
+    statusRow.appendChild(statusPill);
+    card.appendChild(statusRow);
+
+    chatBox.appendChild(card);
+    chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function showModalError(message) {
+    uploadModalError.textContent = message;
+    uploadModalError.style.display = "block";
+}
+
+function clearModalError() {
+    uploadModalError.textContent = "";
+    uploadModalError.style.display = "none";
+}
+
+function switchUploadMode(mode) {
+    clearModalError();
+    const isImage = mode === "image";
+    tabImageMode.classList.toggle("is-active", isImage);
+    tabImageMode.setAttribute("aria-selected", String(isImage));
+    tabTextMode.classList.toggle("is-active", !isImage);
+    tabTextMode.setAttribute("aria-selected", String(!isImage));
+    imageUploadForm.hidden = !isImage;
+    textUploadForm.hidden = isImage;
+}
+
+function openUploadModal(defaultMode = "image") {
+    switchUploadMode(defaultMode);
+    uploadModal.hidden = false;
+    document.body.classList.add("modal-open");
+}
+
+function closeUploadModal() {
+    uploadModal.hidden = true;
+    document.body.classList.remove("modal-open");
+    clearModalError();
+}
+
+openUploadCardBtn.addEventListener("click", () => openUploadModal("image"));
+openUploadInlineBtn.addEventListener("click", () => openUploadModal("image"));
+closeUploadModalBtn.addEventListener("click", closeUploadModal);
+
+uploadModal.addEventListener("click", event => {
+    if (event.target.dataset.closeUpload === "true") {
+        closeUploadModal();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !uploadModal.hidden) {
+        closeUploadModal();
+    }
+});
+
+tabImageMode.addEventListener("click", () => switchUploadMode("image"));
+tabTextMode.addEventListener("click", () => switchUploadMode("text"));
+
+modalImageFile.addEventListener("change", () => {
+    clearModalError();
+    if (activePreviewUrl) {
+        URL.revokeObjectURL(activePreviewUrl);
+        activePreviewUrl = null;
+    }
+    const file = modalImageFile.files[0];
+    if (!file) {
+        modalImagePreviewWrap.hidden = true;
+        return;
+    }
+    activePreviewUrl = URL.createObjectURL(file);
+    modalImagePreview.src = activePreviewUrl;
+    modalImageName.textContent = file.name;
+    modalImageDims.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+    modalImagePreview.onload = () => {
+        modalImageDims.textContent = `${modalImagePreview.naturalWidth}×${modalImagePreview.naturalHeight} px · ${(file.size / 1024).toFixed(1)} KB`;
+    };
+    modalImagePreviewWrap.hidden = false;
+});
+
+document.querySelectorAll(".sample-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+        clearModalError();
+        modalPanelSelect.value = btn.dataset.panel || "auto";
+        modalClinicalText.value = btn.dataset.sample || "";
+        modalClinicalText.focus();
+    });
+});
+
+imageUploadForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    clearModalError();
+
+    const file = modalImageFile.files[0];
+    if (!file) {
+        showModalError("Please select an MRI or X-Ray image file before running analysis.");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("mode", "image");
+    formData.append("report", file);
+    formData.append("save_to_chat", "true");
+
+    modalImageSubmitBtn.disabled = true;
+    modalImageSubmitBtn.textContent = "Analyzing image...";
+
+    try {
+        const response = await fetch("/upload", { method: "POST", body: formData });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.prediction) {
+            throw new Error(data.error || "Image screening could not be completed.");
+        }
+
+        const previewForChat = URL.createObjectURL(file);
+        closeUploadModal();
+        addUserUploadMessage({
+            label: "Image of MRI / X-Ray Upload",
+            detail: file.name,
+            imageUrl: previewForChat,
+        });
+        addScreeningResultMessage(data.prediction);
+        imageUploadForm.reset();
+        modalImagePreviewWrap.hidden = true;
+    } catch (error) {
+        showModalError(error.message || "Unable to analyze this image. Please try again.");
+    } finally {
+        modalImageSubmitBtn.disabled = false;
+        modalImageSubmitBtn.textContent = "Analyze Image";
+    }
+});
+
+textUploadForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    clearModalError();
+
+    const text = modalClinicalText.value.trim();
+    if (!text) {
+        showModalError("Please enter or paste clinical text or lab values before analyzing.");
+        modalClinicalText.focus();
+        return;
+    }
+
+    modalTextSubmitBtn.disabled = true;
+    modalTextSubmitBtn.textContent = "Analyzing text...";
+
+    try {
+        const response = await fetch("/upload", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                mode: "text",
+                panel: modalPanelSelect.value,
+                clinical_text: text,
+                save_to_chat: true,
+            }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.prediction) {
+            throw new Error(data.error || "Clinical text screening could not be completed.");
+        }
+
+        closeUploadModal();
+        const snippet = text.length > 260 ? `${text.slice(0, 257)}...` : text;
+        addUserUploadMessage({
+            label: "Clinical Text Upload",
+            detail: snippet,
+        });
+        addScreeningResultMessage(data.prediction);
+        modalClinicalText.value = "";
+    } catch (error) {
+        showModalError(error.message || "Unable to analyze the clinical text. Please check the values and try again.");
+    } finally {
+        modalTextSubmitBtn.disabled = false;
+        modalTextSubmitBtn.textContent = "Analyze Text";
+    }
+});
+
+document.querySelectorAll(".prompt-chip").forEach(button => {
+    button.addEventListener("click", () => {
+        input.value = button.dataset.message;
+        input.focus();
+    });
+});
+
+messageForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const message = input.value.trim();
+    if (!message || sendButton.disabled) return;
+
+    addMessage(message, "user");
+    const replyElement = addMessage("Preparing a thoughtful response...", "bot");
+    input.value = "";
+    input.disabled = true;
+    sendButton.disabled = true;
+    chatBox.setAttribute("aria-busy", "true");
+
+    try {
+        const response = await fetch("/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                message,
+                specialty: document.getElementById("specialty").value
+            })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.reply || data.error || "The request could not be completed.");
+        replyElement.textContent = data.reply || "No response received. Please try again.";
+    } catch (error) {
+        replyElement.textContent = error.message || "Unable to reach the health assistant. Please try again.";
+    } finally {
+        input.disabled = false;
+        sendButton.disabled = false;
+        chatBox.removeAttribute("aria-busy");
+        chatBox.scrollTop = chatBox.scrollHeight;
+        input.focus();
+    }
+});
+</script>
+</body>
+</html>

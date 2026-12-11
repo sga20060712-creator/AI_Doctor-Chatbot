@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Conversation history &middot; Care companion</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main class="content-shell">
+    <header class="content-header">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span><strong>Care companion</strong><small>AI health information</small></span>
+        </a>
+        <a class="nav-link" href="/">Back to consultation</a>
+    </header>
+
+    <section class="history-heading">
+        <span class="eyebrow">YOUR SAVED CONVERSATIONS</span>
+        <h1>Conversation history</h1>
+        <p>Review previous questions and AI responses from your account.</p>
+    </section>
+
+    {% if chats %}
+    <section class="history-list" aria-label="Saved consultations">
+        {% for chat in chats %}
+        <article class="history-card surface">
+            <p class="history-date">{{ chat[2] }}</p>
+            <h2>Your message</h2>
+            <p>{{ chat[0] }}</p>
+            <h2>AI response</h2>
+            <p>{{ chat[1] }}</p>
+        </article>
+        {% endfor %}
+    </section>
+    {% else %}
+    <section class="empty-state surface">
+        <h2>No conversations yet</h2>
+        <p>Your consultations will appear here after you start a chat.</p>
+    </section>
+    {% endif %}
+</main>
+</body>
+</html>

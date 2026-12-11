@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in &middot; Care companion</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="auth-page">
+<main class="auth-layout">
+    <section class="auth-intro">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span><strong>Care companion</strong><small>AI health information</small></span>
+        </a>
+        <div class="auth-intro-copy">
+            <span class="eyebrow">A MORE THOUGHTFUL FIRST STEP</span>
+            <h1>Make space for your health questions.</h1>
+            <p>Get a calm starting point, organize your thoughts, and prepare for a conversation with a healthcare professional.</p>
+        </div>
+        <p class="auth-disclaimer">AI-generated information is not a diagnosis or a substitute for professional medical care.</p>
+    </section>
+    <section class="auth-card surface">
+        <span class="eyebrow">WELCOME BACK</span>
+        <h2>Sign in to continue</h2>
+        <p class="auth-copy">Your health conversations are waiting for you.</p>
+
+        {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST" class="auth-form">
+            <label for="email">Email address</label>
+            <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+            <label for="password">Password</label>
+            <input id="password" type="password" name="password" placeholder="Your password" autocomplete="current-password" required>
+            <button type="submit" class="primary-button">Sign in</button>
+        </form>
+        <p class="auth-switch">New to Care companion? <a href="/register">Create an account</a></p>
+    </section>
+</main>
+</body>
+</html>

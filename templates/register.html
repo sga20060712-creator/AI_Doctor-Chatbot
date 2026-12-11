@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create account &middot; Care companion</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="auth-page">
+<main class="auth-layout">
+    <section class="auth-intro">
+        <a class="brand" href="/">
+            <span class="brand-mark" aria-hidden="true">+</span>
+            <span><strong>Care companion</strong><small>AI health information</small></span>
+        </a>
+        <div class="auth-intro-copy">
+            <span class="eyebrow">YOUR HEALTH, YOUR PACE</span>
+            <h1>A little clarity can go a long way.</h1>
+            <p>Create an account to keep your conversations together and return to them when you need.</p>
+        </div>
+        <p class="auth-disclaimer">AI-generated information is not a diagnosis or a substitute for professional medical care.</p>
+    </section>
+    <section class="auth-card surface">
+        <span class="eyebrow">GET STARTED</span>
+        <h2>Create your account</h2>
+        <p class="auth-copy">It only takes a moment.</p>
+
+        {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST" class="auth-form">
+            <label for="name">Your name</label>
+            <input id="name" type="text" name="name" placeholder="Full name" autocomplete="name" required>
+            <label for="email">Email address</label>
+            <input id="email" type="email" name="email" placeholder="you@example.com" autocomplete="email" required>
+            <label for="password">Create a password</label>
+            <input id="password" type="password" name="password" placeholder="Choose a password" autocomplete="new-password" required>
+            <button type="submit" class="primary-button">Create account</button>
+        </form>
+        <p class="auth-switch">Already registered? <a href="/login">Sign in</a></p>
+    </section>
+</main>
+</body>
+</html>

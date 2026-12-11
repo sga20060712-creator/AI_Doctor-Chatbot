@@ -1,0 +1,10 @@
+flask
+python-dotenv
+requests
+torch
+torchvision
+pillow
+numpy
+pandas
+scikit-learn
+joblib
